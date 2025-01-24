@@ -1,2 +1,2 @@
-[Home](/Home)
-[FAQ](/FAQ)
+* [Home](/Home)
+* [FAQ](/FAQ)
