@@ -8,9 +8,9 @@ For any table in PawnDB, you can choose to implement an operation or not.
 
 Start a new transaction.
 
-## Read Operations
+## Lock & Read Operations
 
-Because PawnDB is based on 2-PL, read operations are usually associated with lock operations.
+Because PawnDB is based on 2-PL, read operations must come after lock operations.
 
 ### Blocking Read Operations
 
@@ -92,7 +92,7 @@ This operation implicitly move the transaction from Growing phase to Shrinking p
 
 Remove the shared lock from an acquired shared record.
 
-PawnDB is strict 2-PL so it does not allow a transaction to yield a exclusive lock. Any exclusive locked item can only be released after the transaction aborts or commits. 
+PawnDB is strict 2-PL so it does not allow a transaction to yield an exclusive lock. Any exclusive locked item can only be released after the transaction aborts or commits. 
 
 #### Promote a Shared Lock
 
@@ -142,7 +142,6 @@ This equals to get any record with exclusive lock and delete the record immediat
 
 This is a `pop()` function-like operation, but the returned record is random if there are multiple available records.
 
-
 #### Wait Oldest Record and Delete
 
 Wait the oldest record on the table with exclusive lock and delete the record immediately.
@@ -155,6 +154,19 @@ Wait the oldest record on the table with exclusive lock and delete the record im
 
 This is a `pop()` function-like operation. It can be used to achieve stack data structure.
 
-#### Get Current Record Number in Table
 
-This operation returns the current number of record in a given table. Because this operation does not lock, the size information can be changed anytime so it should only be used when you are sure the table has a fixed number of records.
+## Customize Lock & Read Operations
+
+PawnDB requires any transaction always lock before read, either with **shared** lock or **exclusive** lock.
+
+But there is a dilemma situation where the client wants to first read all records on a table then decide which record it will lock next.
+
+For example, the client wants to read all record keys on the table, and then lock the record that is based on the calculation result of the record keys.
+
+This creates a conflict where the transaction has to read befor it can lock.
+
+To solve this, PawnDB allows you to customize the lock & read operation, so that it will be done on the PawnDB side.
+
+For example, you can have a customized lock & read operation defined to read the median value of all keys on a table.
+
+This type of operation is usually very rare, as the default operation set should satisfy most of the application needs.
