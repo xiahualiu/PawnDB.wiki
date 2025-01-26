@@ -1,14 +1,3 @@
 ## Buffer Table
 
-PawnDB use a simple ring buffer table to manage buffer. This data structure is both simple and fast.
-
-## Why PawnDB does not use smart pointer for buffers?
-
-PawnDB does not use smart pointer for buffer life management, instead, programmers need to manually release the buffer if it is not needed.
-
-The reason behind this decision is that smart pointers have runtime overhead than "dumb" pointers.
-
-Also because PawnDB code is simple enough, there is really no need to make the code more complicated than they need to be right now.
-
-However this may be changed in the future.
-
+PawnDB uses a ring buffer table for memory management. This circular structure is simple and efficient for allocating and releasing buffers in a FIFO manner. Because PawnDB aims to minimize runtime overhead, it avoids smart pointers for buffer management. Instead, developers must manually release any unused buffers. This approach keeps the code simple and predictable while maintaining consistent performance.
