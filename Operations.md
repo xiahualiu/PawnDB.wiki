@@ -1,8 +1,8 @@
 ## Operations
 
-PawnDB provides a set of operations that can be select from.
+PawnDB offers several operations. 
 
-For any table in PawnDB, you can choose to implement an operation or not.
+Any table can choose to implement these or not.
 
 ## Start Transaction
 
@@ -10,89 +10,67 @@ Start a new transaction.
 
 ## Lock & Read Operations
 
-Because PawnDB is based on 2-PL, read operations must come after lock operations.
+Because PawnDB uses 2-PL, read operations must follow lock operations.
 
 ### Blocking Read Operations
 
-These operations blocks until the expected record is available, or fails after maximum allowed wait time.
+These block until the record is available or fail after a timeout.
 
 #### Wait ANY Record with Shared Lock
 
-Acquire a **shared** lock on **any** record.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire a **shared** lock on any record, optionally returning key only or key + data.
 
 #### Wait ANY Record with Exclusive Lock
 
-Acquire an **exclusive** lock on **any** record.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire an **exclusive** lock on any record, optionally returning key only or key + data.
 
 #### Wait Record with Shared Lock with Specific Key
 
-Acquire a **shared** lock on a record with a specific key.
+Acquire a **shared** lock on a specific key.
 
 #### Wait Record with Exclusive Lock with Specific Key
 
-Acquire an **exclusive** lock on a record with a specific key.
+Acquire a **exclusive** lock on a specific key.
 
 #### Wait ALL Records with Shared Lock
 
-Acquire **shared** locks for all records on a table.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire **shared** locks on all records, optionally returning key only or key + data.
 
 #### Wait ALL Records with Exclusive Lock
 
-Acquire **exclusive** locks for all records on a table.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire **exclusive** locks on all records, optionally returning key only or key + data.
 
 ### Non-Blocking Read Operations
 
-These operations do not block. If the expected record is not available, the database returns an error code instead of waiting.
+These do not block. If the record is unavailable, the database returns an error instead of waiting.
 
 #### Get Record with Shared Lock with Specific Key
 
-Acquire a **shared** lock on a record with a specific key.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire a **shared** lock on a record with a specific key, returning either key or key + data.
 
 #### Get Record with Exclusive Lock with Specific Key
 
-Acquire an **exclusive** lock on a record with a specific key.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire an **exclusive** lock on a record with a specific key, returning either key or key + data.
 
 #### Get ALL Records with Shared Lock
 
-Acquire **shared** locks for all records on a table, any record that cannot be locked will be ignored.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire **shared** locks on all records in a table; any record locked elsewhere is ignored. You can return key only or key + data.
 
 #### Get ALL Records with Exclusive Lock
 
-Acquire **exclusive** locks for all records on a table, any record that cannot be locked will be ignored.
-
-You can choose to get key only, or get both key and tuple data.
+Acquire **exclusive** locks on all records in a table; any record locked elsewhere is ignored. You can return key only or key + data.
 
 #### Read Tuple with Key
 
-This operation does not lock, so it does not block.
-
-This operation returns the tuple data with given key value. It returns error if the tuple with given key does not exist.
-
-This operation can be used to achieve delayed data read. You can read the record key value and acquire the lock first, and then read the tuple data later when you actually need.
+This operation bypasses locking and fails if the record does not exist. It’s useful when you only need data after a lock has been acquired elsewhere.
 
 ## Lock Operations
 
 #### Yield a Shared Lock
 
-This operation implicitly move the transaction from Growing phase to Shrinking phase. (If the transaction is already at the Shrinking phase then it will stay at Shrinking phase instead.)
-
-Remove the shared lock from an acquired shared record.
-
-PawnDB is strict 2-PL so it does not allow a transaction to yield an exclusive lock. Any exclusive locked item can only be released after the transaction aborts or commits. 
+This operation transitions a transaction from the **Growing** to the **Shrinking** phase, removing a shared lock from an acquired record.
+ 
+PawnDB’s strict 2-PL forbids yielding exclusive locks; such locks are only released upon commit or abort.
 
 #### Promote a Shared Lock
 
@@ -102,71 +80,73 @@ This operation should be used with care since it does not guarantee the promotio
 
 If two transactions call this simultaneously, it will form a deadlock. Please make sure only 1 transaction uses this operation at any time on a given table.
 
-## Record Creation Operation
+## Insert Operation
 
-These operations can be used to create a record, notice due to 2-PL nature of PawnDB, the created record is not immediately visible to the other transactions, but only after a transaction is committed.
+These operations create records that are not visible to other transactions until the creating transaction commits.
 
-The database needs to enforce proper check of the serialized data once it is received.
+Insert operation generates rollback data.
 
-#### Create a Record with Given Key
+The created record is automatically locked in exclusive mode.
 
-Create a record with given key value. PawnDB does not allow duplicated key values, so this operation will fail if the given key already exists on the table.
+#### Insert a Record with Given Key
 
-#### Create a Record with Generated Key
+Create a record with a given key. 
 
-Create a record with auto generated key, PawnDB is responsible for generating the key, this is usually done by reading and incrementing a counter variable.
+PawnDB rejects duplicate keys, so this fails if the key already exists.
+
+#### Insert a Record with No Key
+
+Create a record without specifying the key.
+
+PawnDB is responsible to generate the key for the inserted record.
 
 ## Update Operations
 
-PawnDB only allows a transaction to update a record that has been acquired with **exclusive** lock.
+You can only update a record if it’s acquired with an **exclusive** lock.
+
+Update operation generates rollback data.
 
 #### Update a Record with Given Key
 
-Update a record with given key.
+Update the record with the given key.
 
 ## Deletion Operations
 
-PawnDB only allows a transaction to delete a record that has been acquired with **exclusive** lock.
+You can only delete a record if it’s acquired with an **exclusive** lock.
+
+Delete operation generates rollback data.
 
 #### Delete a Record with Given Key
 
-Delete a record with given key.
+Removes the record with the given key from the table.
 
 ## Additional Operations
 
-Some additional operations are defined in PawnDB to increase the communicate efficiency.
+PawnDB includes additional operations to improve communication efficiency.
 
 #### Wait ANY Record and Delete
 
-This equals to get any record with exclusive lock and delete the record immediately.
-
-This is a `pop()` function-like operation, but the returned record is random if there are multiple available records.
+Acquire an **exclusive** lock on any record and delete it immediately. This `pop()`-like operation returns a random record if multiple are available.
 
 #### Wait Oldest Record and Delete
 
-Wait the oldest record on the table with exclusive lock and delete the record immediately.
+Acquire an **exclusive** lock on the oldest record in the table and delete it immediately.
 
-This is a `pop()` function-like operation. It can be used to achieve queue data structure.
+This `pop()`-like operation can be used to implement a queue data structure.
 
 #### Wait Newest Record and Delete
 
-Wait the oldest record on the table with exclusive lock and delete the record immediately.
+Acquire an **exclusive** lock on the newest record in the table and delete it immediately.
 
-This is a `pop()` function-like operation. It can be used to achieve stack data structure.
-
+This `pop()`-like operation can be used to implement a stack data structure.
 
 ## Customize Lock & Read Operations
 
-PawnDB requires any transaction always lock before read, either with **shared** lock or **exclusive** lock.
+PawnDB requires every transaction to acquire a lock before reading, either with a **shared** or **exclusive** lock. 
 
-But there is a dilemma situation where the client wants to first read all records on a table then decide which record it will lock next.
+However, a dilemma arises when a client needs to read before lock. For example, a client might want to read all record keys and then lock a record based on a calculation of those keys. This creates a conflict where the transaction must read before it can lock.
 
-For example, the client wants to read all record keys on the table, and then lock the record that is based on the calculation result of the record keys.
+To address this, PawnDB allows customization of lock & read operations, enabling these processes to be handled on the PawnDB side. For instance, a customized operation can be defined to read the median value of all keys in a table.
 
-This creates a conflict where the transaction has to read befor it can lock.
+These custom operations are rare, as the default operation set typically satisfies most application needs.
 
-To solve this, PawnDB allows you to customize the lock & read operation, so that it will be done on the PawnDB side.
-
-For example, you can have a customized lock & read operation defined to read the median value of all keys on a table.
-
-This type of operation is usually very rare, as the default operation set should satisfy most of the application needs.

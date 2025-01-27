@@ -1,22 +1,18 @@
 ## Records
 
-In PawnDB, a record has 2 parts, a unique record key, and a structured data tuple.
+In PawnDB, a record consists of a unique record key and a structured data tuple.
 
-All records in PawnDB are static, that is a record must have fixed memory footprint in memory, and they must be able to be constantly constructed.
+All records are static, meaning they have a fixed memory footprint and can be constantly constructed.
 
 ## Record Key
 
-Record keys are unique on any table in PawnDB.
-
-Record key must have the following traits:
+Record keys are unique within each table in PawnDB and must have the following traits:
 
 * Eq
 * Serializable
 
 ## Record Tuple
 
-Record tuples are the actual data payload of a record in PawnDB.
-
-Record tuple must have the following traits:
+Record tuples contain the actual data payload of a record and must have the following trait:
 
 * Serializable
