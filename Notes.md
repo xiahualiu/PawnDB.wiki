@@ -13,3 +13,9 @@ While PawnDB does not forbid undoing an operation, these counter-effect actions 
 ### Rollback Cost
 
 PawnDB is designed to be optimistic: committing a transaction is inexpensive, but aborting can be costly due to rollback steps. Use abort carefully and only when necessary.
+
+### Table Size
+
+For optimal performance, ensure that record tables are sufficiently large to prevent transactions from waiting during record insertion.
+
+Waiting for a full table can significantly reduce system throughput.
