@@ -10,7 +10,12 @@ Start a new transaction.
 
 ## Lock & Read Operations
 
-Because PawnDB uses 2-PL, read operations must follow lock operations.
+Because PawnDB uses 2-PL, read operations must follow lock operations. 
+
+After any lock & read operation is done:
+
+* Rollback entries are generated as unlocking operations for the requested tuple(s).
+* Commit entries are generated also as unlocking operations for the requested tuple(s).
 
 ### Blocking Read Operations
 
@@ -72,6 +77,11 @@ This operation transitions a transaction from the **Growing** to the **Shrinking
  
 PawnDB’s strict 2-PL forbids yielding exclusive locks; such locks are only released upon commit or abort.
 
+After a shared lock is yielded successfully:
+
+* The corresponding unlocking operation from the rollback table is removed.
+* The corresponding unlocking operation from the commit table is removed.
+
 #### Promote a Shared Lock
 
 This operation promotes a shared lock to exclusive. It can only be used in the Growing phase.
@@ -80,13 +90,19 @@ This operation should be used with care since it does not guarantee the promotio
 
 If two transactions call this simultaneously, it will form a deadlock. Please make sure only 1 transaction uses this operation at any time on a given table.
 
+After a shared lock is yield successfully:
+
+* The corresponding shared unlocking operation from the rollback table is changed to exclusive unlocking.
+* The corresponding shared unlocking operation from the commit table is changed to exclusive unlocking.
+
 ## Insert Operation
 
 These operations create records that are not visible to other transactions until the creating transaction commits.
 
-Insert operation generates rollback data.
+After an insert is done successfully, the new tuple is held by an exclusive lock automatically:
 
-The created record is automatically locked in exclusive mode.
+* A deletion rollback is generated in the rollback table.
+* A unlock commit is created.
 
 #### Insert a Record with Given Key
 
@@ -104,7 +120,10 @@ PawnDB is responsible to generate the key for the inserted record.
 
 You can only update a record if it’s acquired with an **exclusive** lock.
 
-Update operation generates rollback data.
+After the update is done to the tuple on the table.
+
+* A rollback entry is generated with the original data.
+* No commit entry is created.
 
 #### Update a Record with Given Key
 
@@ -118,7 +137,12 @@ Delete operation generates rollback data.
 
 #### Delete a Record with Given Key
 
-Removes the record with the given key from the table.
+Removes the record with the given key from the table. This operation is lazy in most case, which means the data will simply be labeled as dead, making both commit or rollback easier.
+
+After the deletion is done sucessfully,
+
+* A rollback record with the original data is created.
+* No commit record is created.
 
 ## Additional Operations
 
@@ -134,11 +158,15 @@ Acquire an **exclusive** lock on the oldest record in the table and delete it im
 
 This `pop()`-like operation can be used to implement a queue data structure.
 
+Supported tuple type must have the `TickStamped` trait.
+
 #### Wait Newest Record and Delete
 
 Acquire an **exclusive** lock on the newest record in the table and delete it immediately.
 
 This `pop()`-like operation can be used to implement a stack data structure.
+
+Supported tuple type must have the `TickStamped` trait.
 
 ## Customize Lock & Read Operations
 
