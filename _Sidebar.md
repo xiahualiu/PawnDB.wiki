@@ -1,7 +1,7 @@
 * [Home](https://github.com/xiahualiu/PawnDB/wiki)
 * [Operations](https://github.com/xiahualiu/PawnDB/wiki/Operations)
 * [Records](https://github.com/xiahualiu/PawnDB/wiki/Records)
-* [Buffers](https://github.com/xiahualiu/PawnDB/wiki/Buffers)
+* [Buffer Table](https://github.com/xiahualiu/PawnDB/wiki/BufferTable)
 * [Main Thread](https://github.com/xiahualiu/PawnDB/wiki/MainThread)
 * [Worker Thread](https://github.com/xiahualiu/PawnDB/wiki/WorkerThread)
 * [Developer Notes](https://github.com/xiahualiu/PawnDB/wiki/Notes)

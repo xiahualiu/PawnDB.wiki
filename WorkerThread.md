@@ -1,44 +1,36 @@
-# Worker Thread
+# PawnDB Worker Thread (Concept)
 
-PawnDB utilizes worker threads to handle transaction processing, ensuring isolation and efficient resource management for concurrent database operations.
+> This page is concept planning only. It does not map 1:1 to current code yet.
 
-## Overview
+## Purpose
 
-Each worker thread is responsible for managing a single transaction throughout its lifecycle. This design provides strong isolation guarantees and simplifies transaction management by dedicating computational resources to individual transactions.
+Worker threads process transaction jobs and keep transaction state isolated per worker.
 
-## Worker Context
+## Lifecycle (planned)
 
-Each worker is initialized with a `WorkerContext` that is built by the main thread. The `WorkerContext` contains essential information required for transaction execution:
+1. Main thread creates a worker for a transaction.
+2. Main thread routes client jobs to that worker.
+3. Worker executes commands and returns status/results.
+4. Main thread reclaims worker resources on timeout/close.
 
-* **Server socket file descriptor** - For network communication
-* **Communication channels** - For inter-thread messaging
-* **Unique transaction ID** - For transaction identification and tracking
+## Worker Model (planned)
 
-## Worker Runtime
+Each worker is modeled as a finite state machine (double dispatch).
 
-Once started, the worker encapsulates the `WorkerContext` along with a `WorkerRuntime`. The `WorkerRuntime` manages the transaction's execution state and contains:
+### 1) Worker Context (immutable)
 
-### Lock Table
-Tracks all locks acquired during the transaction runtime. This ensures proper lock management and prevents lock leaks.
+Set once at creation by the main thread:
 
-### Rollback Stack
-Stores rollback actions that must be executed if the transaction is aborted. Actions are stored in reverse order to ensure proper rollback sequence.
+- Server socket descriptor/handle reference
+- Job channel handle (main → worker)
+- Return channel handle (worker → main)
+- Transaction ID
 
-### Commit Queue
-Stores commit actions that must be executed when the transaction is successfully committed. This ensures all changes are properly persisted.
+### 2) Worker Runtime (mutable, worker-owned)
 
-## Architecture Benefits
+Maintained only by the worker during execution:
 
-This worker thread design provides several key advantages:
-
-* **Transaction Isolation** - Each transaction runs in its own dedicated worker, preventing interference between concurrent transactions
-* **Resource Management** - Dedicated threads ensure predictable resource allocation and cleanup
-* **Lock Management** - Centralized lock tracking within each worker simplifies lock acquisition and release
-* **Controlled Commit/Rollback** - Structured queues ensure proper transaction completion procedures
-
-## Lifecycle
-
-1. **Initialization** - Main thread creates `WorkerContext` and spawns worker thread
-2. **Runtime Setup** - Worker initializes `WorkerRuntime` with empty lock table, rollback stack, and commit queue
-3. **Transaction Processing** - Worker executes transaction operations while maintaining state
-4. **Cleanup** - Worker performs either commit or rollback operations and releases resourcesd
+- Transaction phase (growing/shrinking/commit/abort)
+- Lock tracking for acquired locks
+- Rollback stack (LIFO undo actions)
+- Optional commit-time queue for deferred actions
