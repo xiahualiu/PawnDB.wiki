@@ -31,6 +31,6 @@ Set once at creation by the main thread:
 Maintained only by the worker during execution:
 
 - Transaction phase (growing/shrinking/commit/abort)
-- Lock tracking for acquired locks
-- Rollback stack (LIFO undo actions)
-- Optional commit-time queue for deferred actions
+- Lock tracking for acquired locks (see [Lock Table](LockTable.md); fixed size)
+- Rollback stack (Fixed size, LIFO undo actions) – see [Rollback Stack](RollBackStack.md) for details
+- Commit-time queue (Fixed size, FIFO execute actions) – see [Commit Queue](CommitQueue.md) for details
