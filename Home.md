@@ -12,56 +12,80 @@ predictable performance, low resource usage, and compile-time validation.
 
 PawnDB favors **predictable performance over maximum throughput**. It is built
 around a small, modular core that can be tailored to the needs of a particular
-application. Key design choices include:
+application.
 
-* Tailored operation sets, only including what your app needs.
-* Compile-time validation and zero dead code.
-* Static in-memory data storage with pre-allocated buffers.
-* Modular mixin design for customizable builds.
+#### Tailored Operation Sets
+Only include the operations your application actually needs, avoiding
+unnecessary complexity.
+
+#### Compile-Time Validation
+Errors are caught early during compilation, ensuring reliability and
+enabling zero dead code in the final binary.
+
+#### Static In-Memory Storage
+Use pre-allocated buffers to eliminate runtime allocation overhead and prevent
+memory fragmentation.
+
+#### Modular Mixin Architecture
+A mixin-based design allows components to be added or removed, producing
+customizable builds optimized for specific requirements.
 
 ### Concurrency Control: Strict 2-Phase Locking
 
 PawnDB uses **Strict 2-Phase Locking (2-PL)** instead of MVCC to achieve
-deterministic behavior:
+deterministic behavior.
 
-* **Predictability**
-  * Guaranteed cascadeless schedules.
-  * Stable and bounded response times.
-  * Deterministic operation essential for real-time and safety-critical systems.
-* **Simplicity & Efficiency**
-  * Easier to implement, verify, and test.
-  * No version maintenance overhead, reducing memory and CPU usage.
-* **Real-Time Guarantees**
-  * Consistent response times.
-  * Bounded worst-case execution.
-  * Better suited for certified or safety-critical applications.
+##### Predictability
+Strict 2-PL guarantees cascadeless schedules, provides stable and bounded
+response times, and ensures deterministic operation—critical for real-time and
+safety‑critical systems.
+
+##### Simplicity & Efficiency
+The protocol is easier to implement, verify, and test. It also avoids the
+memory and CPU overhead of version maintenance.
+
+##### Real-Time Guarantees
+With consistent response times and bounded worst-case execution, the scheme is
+well-suited for certified and safety-critical applications.
 
 ## Key Features
 
-* **Strict 2-Phase Locking Transactions**
-  Strong consistency with predictable concurrency control.
+### **Strict 2-Phase Locking Transactions**
 
-* **Static In-Memory Data Storage**
-  Pre-allocated structures eliminate fragmentation and dynamic allocation.
+Strong consistency with predictable concurrency control.
 
-* **Internal Buffer Management**
-  Efficient memory usage without external dependencies.
+### **Static In-Memory Data Storage**
 
-* **Portable Modern C++17 Code**
-  Compiles on any device supporting C++17 and UDP sockets.
+Pre-allocated structures eliminate fragmentation and dynamic allocation.
 
-* **Modular Mixin Design Pattern**
-  Flexible architecture allows easy addition or removal of components.
+### **Internal Buffer Management**
+
+Efficient memory usage without external dependencies.
+
+### **Portable Modern C++17 Code**
+
+Compiles on any device supporting C++17 and UDP sockets.
+
+### **Modular Mixin Design Pattern**
+
+Flexible architecture allows easy addition or removal of components.
 
 ## Target Applications
 
 PawnDB excels in environments where traditional databases are too resource
-intensive or unpredictable. Primary use cases include:
+intensive or unpredictable.
 
-* Embedded real-time control systems (automation, robotics, IoT).
-* Safety-critical applications (automotive, aerospace, medical devices).
-* Resource-constrained devices (microcontrollers, edge nodes).
-* Systems requiring predictable response times (monitoring, control loops).
+#### Embedded Real-Time Control Systems
+Automation, robotics, IoT, and similar domains.
+
+#### Safety-Critical Applications
+Automotive, aerospace, medical devices and other certified systems.
+
+#### Resource-Constrained Devices
+Microcontrollers, edge nodes, and platforms with very limited RAM.
+
+#### Predictable-Response Systems
+Monitoring platforms, control loops, and time-sensitive processing tasks.
 
 ## PawnDB vs SQLite
 
@@ -72,29 +96,37 @@ and real-time applications.
 
 ### In-Memory Architecture
 
-* **Memory Efficiency**
-  * Minimal footprint (only a few KB of RAM).
-  * Static memory allocation avoids `malloc`/`new`.
-  * Zero memory fragmentation.
+#### Memory Efficiency
 
-* **Performance Characteristics**
-  * Predictable, disk-free performance.
-  * Consistent response times.
-  * Deterministic behaviour ideal for real-time systems.
+Minimal footprint (only a few KB of RAM).
+Static memory allocation avoids `malloc`/`new` and ensures zero
+fragmentation.
 
-* **Hardware Benefits**
-  * Reduced flash wear.
-  * Lower power consumption.
-  * Simplified hardware requirements.
+#### Performance Characteristics
+
+Predictable, disk-free performance with consistent response times and
+deterministic behaviour suitable for real-time systems.
+
+#### Hardware Benefits
+
+Reduced flash wear, lower power consumption, and simplified hardware
+requirements.
 
 ### Customizable Operations
 
 PawnDB provides a targeted API instead of full SQL:
 
-* Operation sets tailored to your application’s needs.
-* Compile-time operation validation.
-* No dead code due to modular design.
-* Minimal overhead by omitting unnecessary components.
+#### Tailored Operation Sets
+Customized APIs that fit only the operations required by the application.
+
+#### Compile-Time Validation
+Errors are checked during build, ensuring correctness before deployment.
+
+#### No Dead Code
+A modular architecture prevents unused functionality from being included.
+
+#### Low Overhead
+Unneeded components are simply omitted, keeping the runtime lean.
 
 The choice of strict 2-PL over MVCC reflects PawnDB's focus on predictable
 performance rather than maximum throughput, making it suitable for embedded,
