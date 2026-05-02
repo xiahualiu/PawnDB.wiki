@@ -1,133 +1,23 @@
 # PawnDB Wiki
 
-Welcome to the comprehensive documentation for PawnDB!
-
-## What is PawnDB?
-
-PawnDB is a portable, lightweight, high-performance RAM-based database designed
-for embedded systems and resource-constrained environments. It emphasizes
-predictable performance, low resource usage, and compile-time validation.
+PawnDB is a portable, lightweight, in-memory database for embedded systems and resource-constrained environments. It prioritizes predictable performance over maximum throughput.
 
 ## Design Philosophy
 
-PawnDB favors **predictable performance over maximum throughput**. It is built
-around a small, modular core that can be tailored to the needs of a particular
-application.
-
-#### Tailored Operation Sets
-Only include the operations your application actually needs, avoiding
-unnecessary complexity.
-
-#### Compile-Time Validation
-Errors are caught early during compilation, ensuring reliability and
-enabling zero dead code in the final binary.
-
-#### Static In-Memory Storage
-Use pre-allocated buffers to eliminate runtime allocation overhead and prevent
-memory fragmentation.
-
-#### Modular Mixin Architecture
-A mixin-based design allows components to be added or removed, producing
-customizable builds optimized for specific requirements.
+Only the operations your application needs are compiled in — no dead code. Errors are caught at build time via compile-time validation. All storage is pre-allocated and static, eliminating `malloc`/`new`, fragmentation, and runtime allocation overhead.
 
 ### Concurrency Control: Strict 2-Phase Locking
 
-PawnDB uses **Strict 2-Phase Locking (2-PL)** instead of MVCC to achieve
-deterministic behavior.
-
-##### Predictability
-Strict 2-PL guarantees cascadeless schedules, provides stable and bounded
-response times, and ensures deterministic operation—critical for real-time and
-safety‑critical systems.
-
-##### Simplicity & Efficiency
-The protocol is easier to implement, verify, and test. It also avoids the
-memory and CPU overhead of version maintenance.
-
-##### Real-Time Guarantees
-With consistent response times and bounded worst-case execution, the scheme is
-well-suited for certified and safety-critical applications.
+PawnDB uses **Strict 2-PL** instead of MVCC. It guarantees cascadeless schedules, bounded response times, and deterministic behavior — critical for real-time and safety-critical systems. The protocol is simpler to implement, verify, and test, and avoids the memory and CPU overhead of version maintenance.
 
 ## Key Features
 
-### **Strict 2-Phase Locking Transactions**
-
-Strong consistency with predictable concurrency control.
-
-### **Static In-Memory Data Storage**
-
-Pre-allocated structures eliminate fragmentation and dynamic allocation.
-
-### **Internal Buffer Management**
-
-Efficient memory usage without external dependencies.
-
-### **Portable Modern C++17 Code**
-
-Compiles on any device supporting C++17 and UDP sockets.
-
-### **Modular Mixin Design Pattern**
-
-Flexible architecture allows easy addition or removal of components.
+Strict 2-PL transactions provide strong consistency with predictable concurrency. All data lives in static in-memory storage with no dynamic allocation or fragmentation. The codebase is portable C++20, compilable on any platform with C++20 and UDP sockets. Workers are table-type-agnostic, operating through a type-erased abstract interface while concrete table implementations handle serialization internally.
 
 ## Target Applications
 
-PawnDB excels in environments where traditional databases are too resource
-intensive or unpredictable.
-
-#### Embedded Real-Time Control Systems
-Automation, robotics, IoT, and similar domains.
-
-#### Safety-Critical Applications
-Automotive, aerospace, medical devices and other certified systems.
-
-#### Resource-Constrained Devices
-Microcontrollers, edge nodes, and platforms with very limited RAM.
-
-#### Predictable-Response Systems
-Monitoring platforms, control loops, and time-sensitive processing tasks.
+PawnDB is suited for embedded real-time control systems (automation, robotics, IoT), safety-critical applications (automotive, aerospace, medical devices), resource-constrained devices (microcontrollers, edge nodes with limited RAM), and predictable-response systems (monitoring, control loops, time-sensitive processing).
 
 ## PawnDB vs SQLite
 
-The fundamental difference between PawnDB and SQLite lies in their storage
-approach and design philosophy. While SQLite is a general-purpose,
-file-based database, PawnDB is an **in-memory** database optimized for embedded
-and real-time applications.
-
-### In-Memory Architecture
-
-#### Memory Efficiency
-
-Minimal footprint (only a few KB of RAM).
-Static memory allocation avoids `malloc`/`new` and ensures zero
-fragmentation.
-
-#### Performance Characteristics
-
-Predictable, disk-free performance with consistent response times and
-deterministic behaviour suitable for real-time systems.
-
-#### Hardware Benefits
-
-Reduced flash wear, lower power consumption, and simplified hardware
-requirements.
-
-### Customizable Operations
-
-PawnDB provides a targeted API instead of full SQL:
-
-#### Tailored Operation Sets
-Customized APIs that fit only the operations required by the application.
-
-#### Compile-Time Validation
-Errors are checked during build, ensuring correctness before deployment.
-
-#### No Dead Code
-A modular architecture prevents unused functionality from being included.
-
-#### Low Overhead
-Unneeded components are simply omitted, keeping the runtime lean.
-
-The choice of strict 2-PL over MVCC reflects PawnDB's focus on predictable
-performance rather than maximum throughput, making it suitable for embedded,
-real-time, and safety-critical environments.
+SQLite is a general-purpose, file-based database. PawnDB is an in-memory database with a footprint measured in KB, using static allocation to avoid fragmentation and flash wear. Performance is predictable and disk-free with deterministic response times. Instead of full SQL, PawnDB exposes a targeted API — only the operations you need are compiled in, leaving no dead code.

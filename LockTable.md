@@ -1,40 +1,33 @@
 # Lock Table
 
-The **Lock Table** is a fixed‑size structure used by a worker thread to
-keep track of locks that have been acquired by a transaction. It is
-allocated as part of the worker runtime and lives for the duration of the
-transaction.
+Each [Table](Table.md) owns a **lock table** — an internal, fixed-size data structure that tracks which transaction holds which lock on which record. It is the authoritative source for lock ownership and lives with the table object, not on the worker.
 
-Locks are represented by a small value containing the following fields:
+The worker does **not** store any lock information directly. It only holds opaque `OpHandle` references, which it replays during commit or rollback to instruct the table to revoke the corresponding lock entries.
 
-* **table id** – identifies which table the lock is protecting.
-* **row id** – identifies the specific row within the table.
-* **lock type** – either **shared** or **exclusive**.  Shared locks allow
-  multiple readers, exclusive locks grant write access and block others.
+## Structure
 
-## Hashing
+A lock table entry contains:
 
-The lock table behaves like a simple hash set.  Each lock is hashed
-using the tuple `(table id, row id)` to produce an index into the fixed
-array.  Collisions are resolved by linear probing (or another simple
-open‑addressing scheme) so that lookups and insertions are constant time
-in the typical case.
+- **`txn_id`** — the owning transaction.
+- **`record_key`** — the specific record within the table.
+- **`mode`** — **Shared** or **Exclusive**. Shared allows multiple readers; exclusive grants write access and blocks others.
 
-## Fixed size
+The lock table is a simple hash set keyed by `(txn_id, record_key)`. Collisions are resolved by open addressing (linear probing), giving constant-time lookup in the typical case.
 
-To avoid dynamic allocations during transaction processing, the table has
-a compile‑time fixed capacity.  The worker context reserves enough
-entries to handle the worst–case number of locks a transaction might
-acquire.  When the table is full, additional lock requests fail and the
-transaction must abort.
+## Fixed Size
 
-## Release semantics
+The lock table has a compile-time fixed capacity — one entry per record slot. No dynamic allocation occurs during transaction processing. When the table is full, additional lock requests fail and the transaction must abort.
 
-Locks are held until the transaction completes.  At commit or abort the
-worker iterates the entire lock table, releasing each non‑empty entry by
-calling the appropriate lock manager API.  After the iteration, the
-entries are zeroed out so the table can be reused for the next
-transaction.
+## Mutex Scope
 
-> See [Worker Thread](WorkerThread.md) for how the lock table is part of
-the worker runtime.
+Only lock operations (`acquire`, `release`, `promote`, `yield`) are protected by a mutex. CRUD operations and commit/rollback do not need one — the lock table itself already guarantees that concurrent workers cannot touch the same record at the same time under Strict 2-PL.
+
+## Relationship to Commit/Rollback
+
+The lock table entry itself serves as the commit/rollback record — no separate lock hashtable is needed:
+
+- **Commit** — the worker replays each `OpHandle` forward; the table matches `(txn_id, record_key)` and revokes the entry.
+- **Rollback** — the worker replays each `OpHandle` in reverse (LIFO); symmetric with commit.
+- **Yield** — the entry is revoked immediately; no handle is enqueued.
+
+See [Commit Queue](CommitQueue.md) and [Rollback Stack](RollbackStack.md) for how the worker drives these operations.
